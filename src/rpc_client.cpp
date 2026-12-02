@@ -56,6 +56,34 @@ QString shellQuoteRpcArg(const QString& s)
     return QLatin1Char('\'') + esc + QLatin1Char('\'');
 }
 
+bool jsonToBoolFlexible(const QJsonValue& v)
+{
+    if (v.isBool()) {
+        return v.toBool();
+    }
+    if (v.isDouble()) {
+        return v.toDouble() != 0.0;
+    }
+    if (v.isString()) {
+        const QString s = v.toString().trimmed().toLower();
+        return s == QStringLiteral("true") || s == QStringLiteral("1");
+    }
+    return false;
+}
+
+AdamTrackEconomics parseAdamTrackObj(const QJsonObject& obj)
+{
+    AdamTrackEconomics t;
+    t.activePool = obj.value(QStringLiteral("active_pool")).toInt(0);
+    t.seats = obj.value(QStringLiteral("seats")).toInt(0);
+    t.poolCap = obj.value(QStringLiteral("pool_cap")).toInt(0);
+    t.estSelectionPct = obj.value(QStringLiteral("est_selection_pct")).toDouble(0.0);
+    t.estDailyHits = obj.value(QStringLiteral("est_daily_hits")).toDouble(0.0);
+    t.estDailyKrista = obj.value(QStringLiteral("est_daily_krista")).toDouble(0.0);
+    t.role = obj.value(QStringLiteral("role")).toString().trimmed();
+    return t;
+}
+
 QHash<QString, PoolSeatInfo> parseAdamMinersArray(const QJsonArray& arr, qint64 height)
 {
     QHash<QString, PoolSeatInfo> seats;
@@ -110,6 +138,12 @@ void RpcClient::setConsensusStatus(const ConsensusStatus& status)
 {
     m_consensus = status;
     Q_EMIT consensusStatusUpdated(m_consensus);
+}
+
+void RpcClient::setMiningEconomics(const AdamMiningEconomics& econ)
+{
+    m_economics = econ;
+    Q_EMIT miningEconomicsUpdated(m_economics);
 }
 
 void RpcClient::setPoolSeatsForTest(const QHash<QString, PoolSeatInfo>& seats, qint64 chainHeight)
@@ -184,6 +218,8 @@ void RpcClient::refreshTargets(const QVector<WorkerProfile>& profiles)
                       st.nodeErrors = obj.value(QStringLiteral("errors")).toString().trimmed();
                       st.internalGenerate = obj.value(QStringLiteral("generate")).toBool(false);
                       st.internalThreads = obj.value(QStringLiteral("genproclimit")).toInt(0);
+                      st.adaptivePowActive = jsonToBoolFlexible(obj.value(QStringLiteral("adam_adaptive_pow_active")));
+                      st.zeroCoinPowBits = obj.value(QStringLiteral("adam_zerocoin_pow_bits")).toInt(0);
                       st.poolSize = static_cast<int>(m_poolSeats.size());
                       setTargetStatus(tkey, st);
 
@@ -193,6 +229,9 @@ void RpcClient::refreshTargets(const QVector<WorkerProfile>& profiles)
                       fetchWalletStatusIfNeeded(p, creds, tkey);
                       if (p.targetType != TargetType::RemoteSsh || !m_consensus.known) {
                           fetchConsensusIfNeeded(p, creds, tkey, st.blockHeight);
+                      }
+                      if (p.targetType != TargetType::RemoteSsh || !m_economics.known) {
+                          fetchMiningEconomicsIfNeeded(p, creds, st.blockHeight);
                       }
                   });
     }
@@ -273,6 +312,13 @@ void RpcClient::fetchWalletStatusIfNeeded(const WorkerProfile& profile,
                       st.walletUnlockedUntil = 0;
                       st.walletLocked = false;
                   }
+                  if (wobj.contains(QStringLiteral("accrued_rewards"))) {
+                      st.hasAccruedRewards = true;
+                      st.accruedRewards = wobj.value(QStringLiteral("accrued_rewards")).toDouble(0.0);
+                  } else {
+                      st.hasAccruedRewards = false;
+                      st.accruedRewards = 0.0;
+                  }
                   setTargetStatus(targetKey, st);
               });
 }
@@ -316,9 +362,11 @@ void RpcClient::fetchConsensusIfNeeded(const WorkerProfile& profile,
                           next.activeUpgrades.append(name);
                           const QString low = name.toLower();
                           if (low == QStringLiteral("fairness")) next.fairnessActive = true;
-                          else if (low == QStringLiteral("model d")) next.modelDActive = true;
+                          else if (low == QStringLiteral("modeld") || low == QStringLiteral("model d")) next.modelDActive = true;
                           else if (low == QStringLiteral("adam open entry")) next.openEntryActive = true;
                           else if (low == QStringLiteral("pombl")) next.pomblActive = true;
+                          else if (low == QStringLiteral("adam quorum enforcement")) next.adamQuorumActive = true;
+                          else if (low == QStringLiteral("treasury governance")) next.treasuryGovActive = true;
                       }
                   }
 
@@ -331,6 +379,64 @@ void RpcClient::fetchConsensusIfNeeded(const WorkerProfile& profile,
                   }
 
                   setConsensusStatus(next);
+              });
+}
+
+void RpcClient::fetchMiningEconomicsIfNeeded(const WorkerProfile& profile,
+                                             const RpcCredentials& creds,
+                                             qint64 height)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_econFetchInflight) {
+        return;
+    }
+    if (m_lastEconFetchMs > 0 && height == m_lastEconHeight && (now - m_lastEconFetchMs) < 30000) {
+        return;
+    }
+
+    m_econFetchInflight = true;
+    QPointer<RpcClient> self(this);
+    invokeRpc(profile, creds, QStringLiteral("getadammininginfo"), QJsonArray{},
+              [self, height](bool ok, const QJsonValue& res, const QString&) {
+                  if (!self) {
+                      return;
+                  }
+                  self->m_econFetchInflight = false;
+                  self->m_lastEconHeight = height;
+                  self->m_lastEconFetchMs = QDateTime::currentMSecsSinceEpoch();
+                  if (!ok || !res.isObject()) {
+                      return;
+                  }
+
+                  const QJsonObject obj = res.toObject();
+                  AdamMiningEconomics next;
+                  next.known = true;
+                  next.blocks = static_cast<qint64>(obj.value(QStringLiteral("blocks")).toDouble(0));
+                  next.nextHeight = static_cast<qint64>(obj.value(QStringLiteral("next_height")).toDouble(0));
+                  next.modelDActive = jsonToBoolFlexible(obj.value(QStringLiteral("model_d_active")));
+                  next.blockReward = obj.value(QStringLiteral("block_reward")).toDouble(0.0);
+                  next.validatorSharePerSeat = obj.value(QStringLiteral("validator_share_per_seat")).toDouble(0.0);
+                  next.blocksPerDay = obj.value(QStringLiteral("blocks_per_day")).toInt(2880);
+
+                  const QJsonObject ap = obj.value(QStringLiteral("adaptive_pow")).toObject();
+                  next.adaptivePowActive = jsonToBoolFlexible(ap.value(QStringLiteral("active")));
+                  const QJsonObject zo = ap.value(QStringLiteral("zerocoin")).toObject();
+                  if (!zo.isEmpty()) {
+                      next.zeroCoinBaseBits = zo.value(QStringLiteral("base_bits")).toInt(0);
+                      next.zeroCoinExtraBits = zo.value(QStringLiteral("extra_bits")).toInt(0);
+                      next.zeroCoinBits = zo.value(QStringLiteral("bits")).toInt(0);
+                      next.zeroCoinMultiplier = static_cast<qint64>(zo.value(QStringLiteral("multiplier")).toDouble(1));
+                      next.zeroCoinPoolCap = zo.value(QStringLiteral("pool_cap")).toInt(240);
+                      next.zeroCoinChallengeWindow = zo.value(QStringLiteral("challenge_window")).toInt(20);
+                      next.zeroCoinLeaseBlocks = zo.value(QStringLiteral("lease_blocks")).toInt(240);
+                  }
+
+                  const QJsonObject tracks = obj.value(QStringLiteral("tracks")).toObject();
+                  next.masternode = parseAdamTrackObj(tracks.value(QStringLiteral("masternode")).toObject());
+                  next.coinLock = parseAdamTrackObj(tracks.value(QStringLiteral("coin_lock")).toObject());
+                  next.zeroCoinPow = parseAdamTrackObj(tracks.value(QStringLiteral("zerocoin_pow")).toObject());
+
+                  self->setMiningEconomics(next);
               });
 }
 

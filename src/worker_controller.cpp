@@ -2057,7 +2057,7 @@ void WorkerController::parseLogLine(const QString& sanitizedLine, WorkerRuntime&
         rt.warningDeferredMsg = m.captured(1).trimmed();
     }
     static const QRegularExpression reRegActive(
-        QStringLiteral("ADAM Auto-Register:.*(?:is active in ADAM pool|\\bactive\\s*\\(|registered successfully|successfully registered)"),
+        QStringLiteral("ADAM Auto-Register:.*(?:is active in ADAM pool|\\bactive\\s*\\(|registered successfully|successfully (?:registered|renewed))"),
         QRegularExpression::CaseInsensitiveOption);
     if (reRegActive.match(sanitizedLine).hasMatch()) {
         rt.warningDeferred = false;

@@ -41,6 +41,7 @@ private Q_SLOTS:
     void testKristaFairnessRpcAndSeatExpiry();
     void testSecurityHardening();
     void testPodmanAddressRefreshAndSelection();
+    void testKristaV230Ktip0016RpcAndEconomics();
 };
 
 void TestCore::testParseKristaTechConf()
@@ -1922,6 +1923,221 @@ void TestCore::testPodmanAddressRefreshAndSelection()
     const QString afterText = QString::fromUtf8(rfAfter.readAll());
     QVERIFY(afterText.contains(QStringLiteral("mock-pod-01 FRESH_1\n")));
     QVERIFY(afterText.contains(QStringLiteral("mock-pod-02 KEEP_2\n")));
+}
+
+void TestCore::testKristaV230Ktip0016RpcAndEconomics()
+{
+    // 1. Model helpers & log parser renewal message
+    PoolSeatInfo mnSeat{true, true, QStringLiteral("masternode"), 0, 0, 2228};
+    PoolSeatInfo clSeat{true, true, QStringLiteral("coin_lock"), 3253, 1025, 2228};
+    PoolSeatInfo zSeat{true, true, QStringLiteral("zerocoin_pow"), 2421, 193, 2228};
+    QVERIFY(!mnSeat.isMinerCommitteeTrack());
+    QVERIFY(clSeat.isMinerCommitteeTrack());
+    QVERIFY(zSeat.isMinerCommitteeTrack());
+
+    WorkerRuntime logRt;
+    logRt.warningDeferred = true;
+    logRt.warningWalletLocked = true;
+    WorkerController::parseLogLine(
+        QStringLiteral("[2026-12-02 15:10:00] ADAM Auto-Register: Successfully renewed miner! TxID: abcd1234"),
+        logRt);
+    QVERIFY(!logRt.warningDeferred);
+    QVERIFY(!logRt.warningWalletLocked);
+
+    // 2. Mock KRISTA v2.3.0.0 (Protocol 71008, KTIP-0015 + KTIP-0016) HTTP JSON-RPC node
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    const quint16 port = server.serverPort();
+    QHash<QTcpSocket*, QByteArray> buffers;
+
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&]() {
+        while (QTcpSocket* sock = server.nextPendingConnection()) {
+            QObject::connect(sock, &QTcpSocket::disconnected, sock, [sock, &buffers]() {
+                buffers.remove(sock);
+                sock->deleteLater();
+            });
+            QObject::connect(sock, &QTcpSocket::readyRead, sock, [sock, &buffers]() {
+                QByteArray& buf = buffers[sock];
+                buf.append(sock->readAll());
+                const int hdrEnd = buf.indexOf("\r\n\r\n");
+                if (hdrEnd < 0) return;
+                const QByteArray hdrs = buf.left(hdrEnd);
+                int contentLen = 0;
+                for (const QByteArray& line : hdrs.split('\n')) {
+                    const QByteArray trimmedLine = line.trimmed();
+                    if (trimmedLine.toLower().startsWith("content-length:")) {
+                        contentLen = trimmedLine.mid(15).trimmed().toInt();
+                    }
+                }
+                if (buf.size() < hdrEnd + 4 + contentLen) return;
+                const QByteArray body = buf.mid(hdrEnd + 4, contentLen);
+                buf.clear();
+
+                const QJsonObject reqObj = QJsonDocument::fromJson(body).object();
+                const QString method = reqObj.value(QStringLiteral("method")).toString();
+
+                QJsonObject respObj;
+                respObj.insert(QStringLiteral("id"), reqObj.value(QStringLiteral("id")));
+                respObj.insert(QStringLiteral("error"), QJsonValue::Null);
+
+                if (method == QStringLiteral("getmininginfo")) {
+                    QJsonObject res;
+                    res.insert(QStringLiteral("blocks"), 2228);
+                    res.insert(QStringLiteral("difficulty"), 0.00319);
+                    res.insert(QStringLiteral("errors"), QStringLiteral(""));
+                    res.insert(QStringLiteral("networkhashps"), 596579.0);
+                    res.insert(QStringLiteral("chain"), QStringLiteral("main"));
+                    res.insert(QStringLiteral("adam_adaptive_pow_active"), true);
+                    res.insert(QStringLiteral("adam_zerocoin_pow_bits"), 15);
+                    res.insert(QStringLiteral("generate"), false);
+                    res.insert(QStringLiteral("genproclimit"), 12);
+                    respObj.insert(QStringLiteral("result"), res);
+                } else if (method == QStringLiteral("getwalletinfo")) {
+                    QJsonObject res;
+                    res.insert(QStringLiteral("walletversion"), 169900);
+                    res.insert(QStringLiteral("balance"), 16654.86);
+                    res.insert(QStringLiteral("accrued_rewards"), 27.8256);
+                    respObj.insert(QStringLiteral("result"), res);
+                } else if (method == QStringLiteral("getblockchaininfo")) {
+                    QJsonObject upModelD{{QStringLiteral("activationheight"), 200}, {QStringLiteral("status"), QStringLiteral("active")}};
+                    QJsonObject upQuorum{{QStringLiteral("activationheight"), 200}, {QStringLiteral("status"), QStringLiteral("active")}};
+                    QJsonObject upTreas{{QStringLiteral("activationheight"), 200}, {QStringLiteral("status"), QStringLiteral("active")}};
+                    QJsonObject upgrades;
+                    upgrades.insert(QStringLiteral("ModelD"), upModelD);
+                    upgrades.insert(QStringLiteral("ADAM Quorum Enforcement"), upQuorum);
+                    upgrades.insert(QStringLiteral("Treasury Governance"), upTreas);
+
+                    QJsonObject res;
+                    res.insert(QStringLiteral("chain"), QStringLiteral("main"));
+                    res.insert(QStringLiteral("blocks"), 2228);
+                    res.insert(QStringLiteral("initialblockdownload"), false);
+                    res.insert(QStringLiteral("upgrades"), upgrades);
+                    respObj.insert(QStringLiteral("result"), res);
+                } else if (method == QStringLiteral("getadamminers")) {
+                    QJsonArray arr;
+                    arr.append(QJsonObject{{QStringLiteral("address"), QStringLiteral("KTMn01")},
+                                           {QStringLiteral("track"), QStringLiteral("masternode")},
+                                           {QStringLiteral("unlock_height"), 0}});
+                    arr.append(QJsonObject{{QStringLiteral("address"), QStringLiteral("KTCl01")},
+                                           {QStringLiteral("track"), QStringLiteral("coin_lock")},
+                                           {QStringLiteral("unlock_height"), 3253}});
+                    arr.append(QJsonObject{{QStringLiteral("address"), QStringLiteral("KTZr01")},
+                                           {QStringLiteral("track"), QStringLiteral("zerocoin_pow")},
+                                           {QStringLiteral("unlock_height"), 2421}});
+                    respObj.insert(QStringLiteral("result"), arr);
+                } else if (method == QStringLiteral("getadammininginfo")) {
+                    QJsonObject zeroAp;
+                    zeroAp.insert(QStringLiteral("active_pool"), 9);
+                    zeroAp.insert(QStringLiteral("pool_cap"), 240);
+                    zeroAp.insert(QStringLiteral("base_bits"), 15);
+                    zeroAp.insert(QStringLiteral("extra_bits"), 0);
+                    zeroAp.insert(QStringLiteral("bits"), 15);
+                    zeroAp.insert(QStringLiteral("multiplier"), 1);
+                    zeroAp.insert(QStringLiteral("challenge_window"), 20);
+                    zeroAp.insert(QStringLiteral("lease_blocks"), 240);
+
+                    QJsonObject adaptivePow;
+                    adaptivePow.insert(QStringLiteral("active"), 1); // numeric bool from UniValue
+                    adaptivePow.insert(QStringLiteral("zerocoin"), zeroAp);
+
+                    QJsonObject tMn;
+                    tMn.insert(QStringLiteral("active_pool"), 3);
+                    tMn.insert(QStringLiteral("seats"), 0);
+                    tMn.insert(QStringLiteral("role"), QStringLiteral("LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS)"));
+
+                    QJsonObject tCl;
+                    tCl.insert(QStringLiteral("active_pool"), 6);
+                    tCl.insert(QStringLiteral("seats"), 6);
+                    tCl.insert(QStringLiteral("est_selection_pct"), 100.0);
+                    tCl.insert(QStringLiteral("est_daily_hits"), 2880.0);
+                    tCl.insert(QStringLiteral("est_daily_krista"), 1365.984);
+
+                    QJsonObject tZero;
+                    tZero.insert(QStringLiteral("active_pool"), 9);
+                    tZero.insert(QStringLiteral("seats"), 4);
+                    tZero.insert(QStringLiteral("pool_cap"), 240);
+                    tZero.insert(QStringLiteral("est_selection_pct"), 44.44);
+                    tZero.insert(QStringLiteral("est_daily_hits"), 1280.0);
+                    tZero.insert(QStringLiteral("est_daily_krista"), 607.104);
+
+                    QJsonObject tracks;
+                    tracks.insert(QStringLiteral("masternode"), tMn);
+                    tracks.insert(QStringLiteral("coin_lock"), tCl);
+                    tracks.insert(QStringLiteral("zerocoin_pow"), tZero);
+
+                    QJsonObject res;
+                    res.insert(QStringLiteral("blocks"), 2227);
+                    res.insert(QStringLiteral("next_height"), 2228);
+                    res.insert(QStringLiteral("model_d_active"), 1); // numeric bool from UniValue
+                    res.insert(QStringLiteral("block_reward"), 17.0);
+                    res.insert(QStringLiteral("validator_share_per_seat"), 0.4743);
+                    res.insert(QStringLiteral("blocks_per_day"), 2880);
+                    res.insert(QStringLiteral("adaptive_pow"), adaptivePow);
+                    res.insert(QStringLiteral("tracks"), tracks);
+                    respObj.insert(QStringLiteral("result"), res);
+                }
+
+                const QByteArray payload = QJsonDocument(respObj).toJson(QJsonDocument::Compact);
+                const QByteArray resp =
+                    "HTTP/1.1 200 OK\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Content-Length: " + QByteArray::number(payload.size()) + "\r\n"
+                    "Connection: close\r\n\r\n" + payload;
+                sock->write(resp);
+                sock->disconnectFromHost();
+            });
+        }
+    });
+
+    RpcClient rpc;
+    WorkerProfile p;
+    p.id = QStringLiteral("v230_rpc");
+    p.name = QStringLiteral("KRISTA v2.3.0.0 RPC");
+    p.targetType = TargetType::CustomRpc;
+    p.rpcUrl = QStringLiteral("127.0.0.1:%1").arg(port);
+    p.rpcUser = QStringLiteral("u");
+    p.rpcPassword = QStringLiteral("p");
+    p.coinbaseAddress = QStringLiteral("KTCl01");
+
+    rpc.refreshTargets({p});
+    QTRY_VERIFY_WITH_TIMEOUT(
+        rpc.statusForTarget(p.targetKey()).walletChecked
+        && rpc.consensusStatus().known
+        && rpc.miningEconomics().known
+        && rpc.allKnownSeats().size() == 3,
+        4000);
+
+    const NodeMiningStatus st = rpc.statusForTarget(p.targetKey());
+    QVERIFY(st.adaptivePowActive);
+    QCOMPARE(st.zeroCoinPowBits, 15);
+    QVERIFY(st.hasAccruedRewards);
+    QVERIFY(qAbs(st.accruedRewards - 27.8256) < 0.0001);
+
+    const ConsensusStatus cs = rpc.consensusStatus();
+    QVERIFY(!cs.fairnessActive);
+    QVERIFY(cs.modelDActive);
+    QVERIFY(cs.adamQuorumActive);
+    QVERIFY(cs.treasuryGovActive);
+    QCOMPARE(cs.badgeLabel(), QStringLiteral("Model D"));
+
+    const AdamMiningEconomics econ = rpc.miningEconomics();
+    QVERIFY(econ.known);
+    QCOMPARE(econ.blocks, qint64(2227));
+    QCOMPARE(econ.nextHeight, qint64(2228));
+    QVERIFY(econ.modelDActive);
+    QVERIFY(econ.adaptivePowActive);
+    QCOMPARE(econ.zeroCoinBits, 15);
+    QCOMPARE(econ.zeroCoinPoolCap, 240);
+    QCOMPARE(econ.zeroCoinChallengeWindow, 20);
+    QCOMPARE(econ.zeroCoinLeaseBlocks, 240);
+    QCOMPARE(econ.masternode.activePool, 3);
+    QCOMPARE(econ.masternode.seats, 0);
+    QVERIFY(econ.masternode.role.contains(QStringLiteral("40%")));
+    QCOMPARE(econ.coinLock.activePool, 6);
+    QCOMPARE(econ.coinLock.seats, 6);
+    QCOMPARE(econ.zeroCoinPow.activePool, 9);
+    QCOMPARE(econ.zeroCoinPow.seats, 4);
+    QVERIFY(qAbs(econ.validatorSharePerSeat - 0.4743) < 0.0001);
 }
 
 QTEST_MAIN(TestCore)

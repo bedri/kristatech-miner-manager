@@ -31,6 +31,8 @@ public:
     void setTargetStatus(const QString& targetKey, const NodeMiningStatus& status);
     ConsensusStatus consensusStatus() const { return m_consensus; }
     void setConsensusStatus(const ConsensusStatus& status);
+    AdamMiningEconomics miningEconomics() const { return m_economics; }
+    void setMiningEconomics(const AdamMiningEconomics& econ);
     PoolSeatInfo seatInfoForAddress(const QString& address) const;
     void setPoolSeatsForTest(const QHash<QString, PoolSeatInfo>& seats, qint64 chainHeight);
     QHash<QString, PoolSeatInfo> allKnownSeats() const { return m_poolSeats; }
@@ -61,6 +63,7 @@ public:
 Q_SIGNALS:
     void targetStatusUpdated(const QString& targetKey, const NodeMiningStatus& status);
     void consensusStatusUpdated(const ConsensusStatus& status);
+    void miningEconomicsUpdated(const AdamMiningEconomics& econ);
     void poolSeatsUpdated();
 
 private:
@@ -86,6 +89,7 @@ private:
     void fetchPoolIfNeeded(const WorkerProfile& profile, const RpcCredentials& creds, qint64 height);
     void fetchWalletStatusIfNeeded(const WorkerProfile& profile, const RpcCredentials& creds, const QString& targetKey);
     void fetchConsensusIfNeeded(const WorkerProfile& profile, const RpcCredentials& creds, const QString& targetKey, qint64 height);
+    void fetchMiningEconomicsIfNeeded(const WorkerProfile& profile, const RpcCredentials& creds, qint64 height);
     void probeLocalSeatOwnership(const WorkerProfile& profile, const RpcCredentials& creds, const QStringList& candidateAddrs);
 
     QNetworkAccessManager m_nam;
@@ -97,6 +101,10 @@ private:
     qint64 m_lastConsensusHeight{-1};
     qint64 m_lastConsensusFetchMs{0};
     bool m_consensusFetchInflight{false};
+    AdamMiningEconomics m_economics;
+    qint64 m_lastEconHeight{-1};
+    qint64 m_lastEconFetchMs{0};
+    bool m_econFetchInflight{false};
     QHash<QString, PoolSeatInfo> m_poolSeats;
     QVector<QPair<QString, PoolSeatInfo>> m_localOwnedSeats;
     qint64 m_lastPoolHeight{-1};

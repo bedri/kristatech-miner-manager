@@ -296,8 +296,13 @@ WorkerDialog::WorkerDialog(const WorkerProfile* existingProfile,
 void WorkerDialog::populateAddresses()
 {
     if (!m_rpc) return;
+    QStringList deferredMnAddrs;
     const auto localSeats = m_rpc->localOwnedSeats();
     for (const auto& pair : localSeats) {
+        if (pair.second.track == QStringLiteral("masternode")) {
+            deferredMnAddrs.append(pair.first);
+            continue;
+        }
         const QString badge = formatSeatTrackBadge(pair.second);
         const QString label = QStringLiteral("%1  [Wallet: %2]").arg(pair.first, badge);
         m_comboAddress->addItem(label, pair.first);
@@ -305,9 +310,17 @@ void WorkerDialog::populateAddresses()
     const auto allSeats = m_rpc->allKnownSeats();
     for (auto it = allSeats.constBegin(); it != allSeats.constEnd(); ++it) {
         if (m_comboAddress->findData(it.key()) >= 0) continue;
+        if (it.value().track == QStringLiteral("masternode")) {
+            deferredMnAddrs.append(it.key());
+            continue;
+        }
         const QString label = QStringLiteral("%1  [%2]")
             .arg(it.key(), it.value().track);
         m_comboAddress->addItem(label, it.key());
+    }
+    for (const QString& mnAddr : deferredMnAddrs) {
+        if (m_comboAddress->findData(mnAddr) >= 0) continue;
+        m_comboAddress->addItem(QStringLiteral("%1  [masternode — LLMQ/Coord]").arg(mnAddr), mnAddr);
     }
 }
 
@@ -379,7 +392,9 @@ void WorkerDialog::validateAddressWarning()
         const QString addr = extractedCoinbaseAddress();
         if (!addr.isEmpty()) {
             const PoolSeatInfo seat = m_rpc->seatInfoForAddress(addr);
-            if (seat.known && !seat.registered) {
+            if (seat.registered && seat.track == QStringLiteral("masternode")) {
+                warnings.append(KTr(QStringLiteral("dlg.mn_role_warn")));
+            } else if (seat.known && !seat.registered) {
                 warnings.append(KTr(QStringLiteral("dlg.unreg_warn")));
             } else if (seat.isExpiringSoon(m_rpc->consensusStatus().chain)) {
                 warnings.append(KTr(QStringLiteral("dlg.expiring_warn"))

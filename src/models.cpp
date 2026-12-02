@@ -193,6 +193,11 @@ bool PoolSeatInfo::isRenewableTrack() const
         || track == QStringLiteral("zerocoin_pow");
 }
 
+bool PoolSeatInfo::isMinerCommitteeTrack() const
+{
+    return registered && track != QStringLiteral("masternode");
+}
+
 QString formatSeatTrackBadge(const PoolSeatInfo& seat)
 {
     if (!seat.registered) {

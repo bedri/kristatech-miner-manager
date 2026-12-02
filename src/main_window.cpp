@@ -102,6 +102,7 @@ MainWindow::MainWindow(ConfigStore* store,
     connect(m_controller, &WorkerController::workerLogAppended, this, &MainWindow::onWorkerLogAppended);
     connect(m_rpc, &RpcClient::targetStatusUpdated, this, [this]() { refreshTableAndKpis(); });
     connect(m_rpc, &RpcClient::consensusStatusUpdated, this, [this]() { refreshTableAndKpis(); });
+    connect(m_rpc, &RpcClient::miningEconomicsUpdated, this, [this](const AdamMiningEconomics&) { updateKpis(); });
     connect(m_rpc, &RpcClient::poolSeatsUpdated, this, [this]() { refreshTableAndKpis(); });
 
     new QShortcut(QKeySequence::Quit, this, SLOT(requestQuit()));
@@ -879,7 +880,9 @@ void MainWindow::rebuildTable()
                           .arg(seat.remainingBlocks)
                           .arg(approxMin)
                           .arg(seat.renewalThresholdBlocks(chain))
-                    : KTr(QStringLiteral("pool.permanent_tip")).arg(seat.track);
+                    : (seat.track == QStringLiteral("masternode")
+                           ? KTr(QStringLiteral("pool.mn_tip"))
+                           : KTr(QStringLiteral("pool.permanent_tip")).arg(seat.track));
             }
             if (rt.warningDeferred && !rt.warningDeferredMsg.isEmpty()) {
                 poolTip += QStringLiteral("\n") + rt.warningDeferredMsg;
@@ -1149,10 +1152,15 @@ void MainWindow::updateKpis()
     }
 
     const ConsensusStatus cs = m_rpc->consensusStatus();
+    const AdamMiningEconomics econ = m_rpc->miningEconomics();
     int doubleMineTargets = 0;
     int lockedWalletTargets = 0;
     int ibdTargets = 0;
     int nodeErrorTargets = 0;
+    bool anyAccrued = false;
+    double totalAccrued = 0.0;
+    bool anyAdaptivePow = false;
+    int adaptiveBits = 0;
     QString chainName;
     QString firstNodeErr;
     QSet<QString> seenTargetKeys;
@@ -1192,6 +1200,14 @@ void MainWindow::updateKpis()
                 if (ns.internalGenerate) ++doubleMineTargets;
                 if (ns.walletLocked) ++lockedWalletTargets;
                 if (ns.initialBlockDownload) ++ibdTargets;
+                if (ns.hasAccruedRewards) {
+                    anyAccrued = true;
+                    totalAccrued += ns.accruedRewards;
+                }
+                if (ns.adaptivePowActive) {
+                    anyAdaptivePow = true;
+                    if (ns.zeroCoinPowBits > 0) adaptiveBits = ns.zeroCoinPowBits;
+                }
                 if (!ns.nodeErrors.isEmpty()) {
                     ++nodeErrorTargets;
                     if (firstNodeErr.isEmpty()) firstNodeErr = ns.nodeErrors;
@@ -1219,13 +1235,54 @@ void MainWindow::updateKpis()
 
     QString breakdownStr = QStringLiteral("Pool total: 0");
     if (poolSize > 0) {
-        breakdownStr = (bsCount > 0)
-            ? KTr(QStringLiteral("kpi.pool_breakdown_bs")).arg(poolSize).arg(mnCount).arg(clCount).arg(powCount).arg(zeroCount).arg(bsCount)
-            : KTr(QStringLiteral("kpi.pool_breakdown")).arg(poolSize).arg(mnCount).arg(clCount).arg(powCount).arg(zeroCount);
+        QStringList trackParts;
+        trackParts << QStringLiteral("CL:%1").arg(clCount);
+        if (powCount > 0) {
+            trackParts << QStringLiteral("PoW:%1").arg(powCount);
+        }
+        trackParts << QStringLiteral("0-PoW:%1").arg(zeroCount);
+        trackParts << QStringLiteral("MN:%1").arg(mnCount);
+        if (bsCount > 0) {
+            trackParts << QStringLiteral("BS:%1").arg(bsCount);
+        }
+        breakdownStr = KTr(QStringLiteral("kpi.pool_prefix"))
+            .arg(poolSize)
+            .arg(trackParts.join(QLatin1Char(' ')));
     }
+    QStringList poolTipLines;
+    poolTipLines << breakdownStr;
+    if (econ.known) {
+        const int committeeSeats = econ.coinLock.seats + econ.zeroCoinPow.seats;
+        poolTipLines << QStringLiteral("KTIP-0016: %1 seats (%2 CL + %3 Free) • %4 KRISTA/seat")
+            .arg(committeeSeats > 0 ? committeeSeats : 10)
+            .arg(econ.coinLock.seats)
+            .arg(econ.zeroCoinPow.seats)
+            .arg(econ.validatorSharePerSeat, 0, 'f', 4);
+        poolTipLines << QStringLiteral("• Coin-Lock (250 KRISTA): %1/%2 seats • %3% prob • ~%4 KRISTA/day")
+            .arg(econ.coinLock.activePool)
+            .arg(econ.coinLock.seats)
+            .arg(econ.coinLock.estSelectionPct, 0, 'f', 2)
+            .arg(econ.coinLock.estDailyKrista, 0, 'f', 2);
+        poolTipLines << QStringLiteral("• Free Entry (0 KRISTA): %1/%2 cap (%3 seats) • %4% prob • ~%5 KRISTA/day • %6-bit PoW (%7x)")
+            .arg(econ.zeroCoinPow.activePool)
+            .arg(econ.zeroCoinPow.poolCap > 0 ? econ.zeroCoinPow.poolCap : econ.zeroCoinPoolCap)
+            .arg(econ.zeroCoinPow.seats)
+            .arg(econ.zeroCoinPow.estSelectionPct, 0, 'f', 2)
+            .arg(econ.zeroCoinPow.estDailyKrista, 0, 'f', 2)
+            .arg(econ.zeroCoinBits)
+            .arg(econ.zeroCoinMultiplier);
+        if (!econ.masternode.role.isEmpty() || econ.masternode.activePool > 0) {
+            poolTipLines << QStringLiteral("• Masternodes (4,200 KRISTA): %1 active • %2")
+                .arg(econ.masternode.activePool)
+                .arg(econ.masternode.role.isEmpty()
+                         ? QStringLiteral("LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS)")
+                         : econ.masternode.role);
+        }
+    }
+    const QString poolTipJoined = poolTipLines.join(QLatin1Char('\n'));
     m_kpiValPool->setText(QStringLiteral("%1 / %2").arg(regCount).arg(total));
-    m_kpiValPool->setToolTip(breakdownStr);
-    m_kpiSubPool->setToolTip(breakdownStr);
+    m_kpiValPool->setToolTip(poolTipJoined);
+    m_kpiSubPool->setToolTip(poolTipJoined);
     if (unregWasteCount > 0) {
         m_kpiSubPool->setText(QStringLiteral("⚠ %1 running unreg").arg(unregWasteCount));
         setKpiState(m_kpiSubPool, QStringLiteral("warn"));
@@ -1241,7 +1298,16 @@ void MainWindow::updateKpis()
     m_kpiSubHash->setText(QStringLiteral("%1 active workers").arg(running));
 
     m_kpiValSol->setText(QStringLiteral("%1 / %2 / %3").arg(sumAcc).arg(sumStale).arg(sumRej));
-    m_kpiSubSol->setText(QStringLiteral("Session totals"));
+    if (anyAccrued) {
+        m_kpiSubSol->setText(KTr(QStringLiteral("kpi.accrued_sub")).arg(totalAccrued, 0, 'f', 2));
+        const QString accTip = KTr(QStringLiteral("kpi.accrued_tip")).arg(totalAccrued, 0, 'f', 4);
+        m_kpiValSol->setToolTip(accTip);
+        m_kpiSubSol->setToolTip(accTip);
+    } else {
+        m_kpiSubSol->setText(KTr(QStringLiteral("kpi.session_totals")));
+        m_kpiValSol->setToolTip(QString());
+        m_kpiSubSol->setToolTip(QString());
+    }
 
     if (!m_gpus.isEmpty()) {
         const GpuTelemetry& g = m_gpus.first();
@@ -1291,6 +1357,17 @@ void MainWindow::updateKpis()
     }
     if (!cs.activeUpgrades.isEmpty()) {
         netTipLines << QStringLiteral("Active upgrades: %1").arg(cs.activeUpgrades.join(QStringLiteral(", ")));
+    }
+    if (econ.known) {
+        netTipLines << QStringLiteral("Adaptive PoW: %1 (%2-bit Free Entry, %3-blk window, %4-blk lease) • Block %5 KRISTA / %6 seat")
+            .arg(econ.adaptivePowActive ? QStringLiteral("ON") : QStringLiteral("OFF"))
+            .arg(econ.zeroCoinBits)
+            .arg(econ.zeroCoinChallengeWindow)
+            .arg(econ.zeroCoinLeaseBlocks)
+            .arg(econ.blockReward, 0, 'f', 2)
+            .arg(econ.validatorSharePerSeat, 0, 'f', 4);
+    } else if (anyAdaptivePow && adaptiveBits > 0) {
+        netTipLines << QStringLiteral("Adaptive Zero-Coin PoW: %1 bits").arg(adaptiveBits);
     }
     if (lockedWalletTargets > 0) {
         netTipLines << KTr(QStringLiteral("kpi.wallet_locked_warn")).arg(lockedWalletTargets);

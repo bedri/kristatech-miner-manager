@@ -1251,7 +1251,7 @@ void TestUi::testFairnessWalletLockAndSeatExpiryUi()
     noBsSeats.insert(pLocked.coinbaseAddress, PoolSeatInfo{true, true, QStringLiteral("coin_lock"), 11880, 2880, 9000});
     rpc.setPoolSeatsForTest(noBsSeats, 9000);
     QApplication::processEvents();
-    QCOMPARE(poolSub->text(), QStringLiteral("Pool: 4 (MN:1 CL:1 PoW:1 0-PoW:1)"));
+    QCOMPARE(poolSub->text(), QStringLiteral("Pool: 4 (CL:1 PoW:1 0-PoW:1 MN:1)"));
 
     QHash<QString, PoolSeatInfo> bsSeats;
     bsSeats.insert(QStringLiteral("KTZeroOnly00000000000000000000001"), PoolSeatInfo{true, true, QStringLiteral("zerocoin_pow"), 9240, 240, 9000});
@@ -1261,12 +1261,75 @@ void TestUi::testFairnessWalletLockAndSeatExpiryUi()
     }
     rpc.setPoolSeatsForTest(bsSeats, 9000);
     QApplication::processEvents();
-    QCOMPARE(poolSub->text(), QStringLiteral("Pool: 14 (MN:0 CL:0 PoW:0 0-PoW:1 BS:13)"));
+    QCOMPARE(poolSub->text(), QStringLiteral("Pool: 14 (CL:0 0-PoW:1 MN:0 BS:13)"));
 
     I18n::instance().setLanguage(I18n::Language::TR);
     QApplication::processEvents();
-    QCOMPARE(poolSub->text(), QStringLiteral("Havuz: 14 (MN:0 CL:0 PoW:0 0-PoW:1 BS:13)"));
+    QCOMPARE(poolSub->text(), QStringLiteral("Havuz: 14 (CL:0 0-PoW:1 MN:0 BS:13)"));
     I18n::instance().setLanguage(I18n::Language::EN);
+
+    // KTIP-0016 consolidated ModelD badge + KTIP-0015 accrued_rewards + getadammininginfo tooltip
+    cs.fairnessActive = false;
+    cs.modelDActive = true;
+    cs.adamQuorumActive = true;
+    cs.treasuryGovActive = true;
+    cs.activeUpgrades = {QStringLiteral("ModelD"), QStringLiteral("ADAM Quorum Enforcement"), QStringLiteral("Treasury Governance")};
+    rpc.setConsensusStatus(cs);
+
+    nsUnlocked.hasAccruedRewards = true;
+    nsUnlocked.accruedRewards = 27.8256;
+    rpc.setTargetStatus(pMn.targetKey(), nsUnlocked);
+
+    AdamMiningEconomics econ;
+    econ.known = true;
+    econ.blocks = 2227;
+    econ.nextHeight = 2228;
+    econ.modelDActive = true;
+    econ.blockReward = 17.0;
+    econ.validatorSharePerSeat = 0.4743;
+    econ.adaptivePowActive = true;
+    econ.zeroCoinBits = 15;
+    econ.zeroCoinMultiplier = 1;
+    econ.zeroCoinPoolCap = 240;
+    econ.zeroCoinChallengeWindow = 20;
+    econ.zeroCoinLeaseBlocks = 240;
+    econ.coinLock.activePool = 6;
+    econ.coinLock.seats = 6;
+    econ.coinLock.estSelectionPct = 100.0;
+    econ.coinLock.estDailyKrista = 1365.984;
+    econ.zeroCoinPow.activePool = 9;
+    econ.zeroCoinPow.seats = 4;
+    econ.zeroCoinPow.poolCap = 240;
+    econ.zeroCoinPow.estSelectionPct = 44.44;
+    econ.zeroCoinPow.estDailyKrista = 607.104;
+    econ.masternode.activePool = 3;
+    econ.masternode.role = QStringLiteral("LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS)");
+    rpc.setMiningEconomics(econ);
+    QApplication::processEvents();
+
+    QCOMPARE(netVal->text(), QStringLiteral("Block #9000 • Model D"));
+    QLabel* solSub = kpiCards[3]->findChild<QLabel*>(QStringLiteral("kpiSub"));
+    QVERIFY(solSub != nullptr);
+    QCOMPARE(solSub->text(), QStringLiteral("Accrued: 27.83 KRISTA"));
+    QVERIFY(poolSub->toolTip().contains(QStringLiteral("KTIP-0016: 10 seats (6 CL + 4 Free)")));
+    QVERIFY(poolSub->toolTip().contains(QStringLiteral("15-bit PoW")));
+
+    I18n::instance().setLanguage(I18n::Language::TR);
+    QApplication::processEvents();
+    QCOMPARE(solSub->text(), QStringLiteral("Biriken: 27.83 KRISTA"));
+    I18n::instance().setLanguage(I18n::Language::EN);
+
+    // WorkerDialog warns when a Masternode address (KTIP-0016 LLMQ/Coord-only) is selected
+    rpc.setPoolSeatsForTest(noBsSeats, 9000);
+    WorkerDialog mnDlg(&pMn, &rpc, {}, {});
+    mnDlg.show();
+    QApplication::processEvents();
+    QFrame* mnWarnFrame = mnDlg.findChild<QFrame*>(QStringLiteral("warningBanner"));
+    QLabel* mnWarnLabel = mnDlg.findChild<QLabel*>(QStringLiteral("warnLabel"));
+    QVERIFY(mnWarnFrame != nullptr);
+    QVERIFY(mnWarnLabel != nullptr);
+    QVERIFY(mnWarnFrame->isVisibleTo(&mnDlg));
+    QVERIFY(mnWarnLabel->text().contains(QStringLiteral("KTIP-0016")));
 }
 
 void TestUi::testSecurityWarningsAndImportGuard()

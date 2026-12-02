@@ -85,6 +85,7 @@ struct PoolSeatInfo {
     qint64 renewalThresholdBlocks(const QString& chain = QString()) const;
     bool isExpiringSoon(const QString& chain = QString()) const;
     bool isRenewableTrack() const;
+    bool isMinerCommitteeTrack() const;
 };
 
 struct NodeMiningStatus {
@@ -103,6 +104,10 @@ struct NodeMiningStatus {
     bool walletLocked{false};
     qint64 walletUnlockedUntil{0};
     bool initialBlockDownload{false};
+    bool adaptivePowActive{false};
+    int zeroCoinPowBits{0};
+    bool hasAccruedRewards{false};
+    double accruedRewards{0.0};
     QString error;
 };
 
@@ -114,9 +119,44 @@ struct ConsensusStatus {
     bool modelDActive{false};
     bool openEntryActive{false};
     bool pomblActive{false};
+    bool adamQuorumActive{false};
+    bool treasuryGovActive{false};
     QStringList activeUpgrades;
 
     QString badgeLabel() const;
+};
+
+struct AdamTrackEconomics {
+    int activePool{0};
+    int seats{0};
+    int poolCap{0};
+    double estSelectionPct{0.0};
+    double estDailyHits{0.0};
+    double estDailyKrista{0.0};
+    QString role;
+};
+
+struct AdamMiningEconomics {
+    bool known{false};
+    qint64 blocks{0};
+    qint64 nextHeight{0};
+    bool modelDActive{false};
+    double blockReward{0.0};
+    double validatorSharePerSeat{0.0};
+    int blocksPerDay{2880};
+
+    bool adaptivePowActive{false};
+    int zeroCoinBaseBits{0};
+    int zeroCoinExtraBits{0};
+    int zeroCoinBits{0};
+    qint64 zeroCoinMultiplier{1};
+    int zeroCoinPoolCap{240};
+    int zeroCoinChallengeWindow{20};
+    int zeroCoinLeaseBlocks{240};
+
+    AdamTrackEconomics masternode;
+    AdamTrackEconomics coinLock;
+    AdamTrackEconomics zeroCoinPow;
 };
 
 struct GpuTelemetry {
@@ -213,4 +253,5 @@ Q_DECLARE_METATYPE(WorkerProfile)
 Q_DECLARE_METATYPE(PoolSeatInfo)
 Q_DECLARE_METATYPE(NodeMiningStatus)
 Q_DECLARE_METATYPE(ConsensusStatus)
+Q_DECLARE_METATYPE(AdamMiningEconomics)
 Q_DECLARE_METATYPE(GpuTelemetry)

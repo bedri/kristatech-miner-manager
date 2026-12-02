@@ -1,20 +1,21 @@
 # KristaTech Miner Manager
 
-Standalone C++17 / Qt6 desktop fleet manager for external `cpuminer` (CPU) and `ccminer` (CUDA GPU) workers on the KristaTech (`KRISTA` `v1.5.9.0` / `UPGRADE_FAIRNESS`) ADAM consensus network.
+Standalone C++17 / Qt6 desktop fleet manager for external `cpuminer` (CPU) and `ccminer` (CUDA GPU) workers on the KristaTech (`KRISTA` `v2.3.0.0`, Protocol `71008`) ADAM consensus network.
 
 ## Features
 
 - **Multi-Engine Support:** Manages both `cpuminer` (`-a adam`, `-t`, `taskset -c`, `--max-temp`) and `ccminer` (`-a adam`, `-d`, `-i`) without shell wrappers.
 - **4 Hardened Target Node Types:**
   - **Local Wallet** (reads `~/.kristatech/kristatech.conf` / `%APPDATA%\KristaTech\kristatech.conf` dynamically)
-  - **Podman Containers** (`krista-cold-*` auto-discovery, automatic async `podman start` for stopped containers, `podman unshare nsenter -t <pid> -n`, and automatic stale `netns` detection & reattach on container restart)
+  - **Podman Containers** (`krista-cold-*` auto-discovery with automatic wallet ownership validation/refresh, async `podman start` for stopped containers, `podman unshare nsenter -t <pid> -n`, and automatic stale `netns` detection & reattach on container restart)
   - **Custom / Remote RPC** (normalized `http://` / `https://` JSON-RPC with strict process adoption isolation)
   - **Remote SSH Host** (key-based SSH with `BatchMode=yes`, `--` argument separator, `nohup`/`setsid` + `~/.kristatech-mm/<id>.{pid,log,json}`, buffered `tail -F`, and periodic health/restart monitoring)
-- **KRISTA `v1.5.9.0` / `UPGRADE_FAIRNESS` Protocol Alignment:**
-  - Queries `getmininginfo`, `getadamminers`, `getwalletinfo`, and `getblockchaininfo` asynchronously
-  - Displays active consensus phase (`Fairness`, `Model D`) and network chain (`Mainnet`, `Testnet`, `Regtest`), plus Dual-Track pool composition (`7+1+3`: `masternode`, `coin_lock`, `pow_lock`, `zerocoin_pow`)
+- **KRISTA `v2.3.0.0` (KTIP-0015 & KTIP-0016) Protocol Alignment:**
+  - Queries `getmininginfo`, `getadamminers`, `getadammininginfo`, `getwalletinfo` (including KTIP-0015 `accrued_rewards` from `rewarddb`), and `getblockchaininfo` asynchronously
+  - Supports consolidated `Consensus::UpgradeIndex` (`ModelD`, `ADAM Quorum Enforcement`, `Treasury Governance`, plus backward compatibility with legacy upgrades) and KTIP-0016 3-tier role separation (`10`-seat ADAM committee = `6` 250-KRISTA `coin_lock` + `4` 0-KRISTA Free Entry `zerocoin_pow`; Masternodes strictly LLMQ 40% / Passive 10% / PoBLS Coordinator 3%; deprecated `10 KRISTA` `pow_lock` omitted when `0`)
+  - Surfaces live `getadammininginfo` adaptive Free Entry PoW bit target/window/lease and per-track reward estimates, plus aggregated KTIP-0015 accrued KRISTA balance on the dashboard KPI cards
   - Detects encrypted **Locked Wallets** (`unlocked_until == 0` and log warnings) across target nodes so ADAM puzzle signing or seat registrations are never silently skipped
-  - Tracks **Early Seat Renewal Windows** (`<= 240` blocks for 250-KRISTA `coin_lock` & 10-KRISTA `pow_lock`, `<= 24` blocks for 0-KRISTA `zerocoin_pow`; short Testnet/Regtest thresholds) and provides confirmed one-click `registerminer` renewal from the Inspector banner
+  - Tracks **Early Seat Renewal Windows** (`<= 240` blocks for 250-KRISTA `coin_lock`, `<= 24` blocks for 0-KRISTA `zerocoin_pow`; short Testnet/Regtest thresholds) and provides confirmed one-click `registerminer` renewal from the Inspector banner
   - Flags unregistered or `ADAM Auto-Register deferred` workers (with optional **Auto-Stop Deferred** toggle) to prevent wasted hashpower
   - Bidirectional **Disable / Enable Internal Gen** (`setgenerate false/true`) to avoid internal + external double-mining
   - Live `nvidia-smi` GPU temperature, power, utilization, and VRAM telemetry
