@@ -478,8 +478,8 @@ RpcCredentials ConfigStore::parseKristaTechConf(const QString& confContent, int 
         }
     }
 
-    if (isTestnet && !explicitPort && defaultPort == 27998) {
-        port = 28998;
+    if (isTestnet && !explicitPort && defaultPort == 27979) {
+        port = 27919;
     }
 
     creds.url = QStringLiteral("http://127.0.0.1:%1/").arg(port);
@@ -502,7 +502,7 @@ RpcCredentials ConfigStore::resolveCredentials(const WorkerProfile& profile)
             bad.error = QStringLiteral("Cannot read ") + path + QStringLiteral(": ") + f.errorString();
             return bad;
         }
-        return parseKristaTechConf(QString::fromUtf8(f.readAll()), 27998);
+        return parseKristaTechConf(QString::fromUtf8(f.readAll()), 27979);
     }
 
     if (profile.targetType == TargetType::PodmanContainer) {

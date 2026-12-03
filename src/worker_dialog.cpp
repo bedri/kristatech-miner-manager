@@ -134,7 +134,7 @@ WorkerDialog::WorkerDialog(const WorkerProfile* existingProfile,
     QHBoxLayout* urlLay = new QHBoxLayout(m_rowRpcUrl);
     urlLay->setContentsMargins(0, 0, 0, 0);
     m_editRpcUrl = new QLineEdit(
-        m_original.rpcUrl.isEmpty() ? QStringLiteral("http://127.0.0.1:27998/") : m_original.rpcUrl,
+        m_original.rpcUrl.isEmpty() ? QStringLiteral("http://127.0.0.1:27979/") : m_original.rpcUrl,
         m_rowRpcUrl);
     urlLay->addWidget(m_editRpcUrl);
     form->addRow(KTr(QStringLiteral("dlg.rpc_url")), m_rowRpcUrl);

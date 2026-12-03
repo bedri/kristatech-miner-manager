@@ -66,7 +66,7 @@ public:
     static RpcCredentials resolveCredentials(const WorkerProfile& profile);
 
     /** Parses rpcport, rpcuser, rpcpassword, testnet from a kristatech.conf body. */
-    static RpcCredentials parseKristaTechConf(const QString& confContent, int defaultPort = 27998);
+    static RpcCredentials parseKristaTechConf(const QString& confContent, int defaultPort = 27979);
 
     /** Builds JSON bytes compatible with both cpuminer-opt and ccminer (-c FILE). */
     static QByteArray buildMinerRuntimeJson(const WorkerProfile& profile, const RpcCredentials& creds);

@@ -53,16 +53,16 @@ void TestCore::testParseKristaTechConf()
         "rpcpassword=secret=with=equals\n"
         "rpcport=27979\n");
 
-    const RpcCredentials c = ConfigStore::parseKristaTechConf(conf, 27998);
+    const RpcCredentials c = ConfigStore::parseKristaTechConf(conf, 27979);
     QVERIFY(c.valid);
     QCOMPARE(c.user, QStringLiteral("kristarpc"));
     QCOMPARE(c.password, QStringLiteral("secret=with=equals"));
     QCOMPARE(c.url, QStringLiteral("http://127.0.0.1:27979/"));
 
     const QString testConf = QStringLiteral("testnet=1\nrpcuser=u\nrpcpassword=p\n");
-    const RpcCredentials tc = ConfigStore::parseKristaTechConf(testConf, 27998);
+    const RpcCredentials tc = ConfigStore::parseKristaTechConf(testConf, 27979);
     QVERIFY(tc.valid);
-    QCOMPARE(tc.url, QStringLiteral("http://127.0.0.1:28998/"));
+    QCOMPARE(tc.url, QStringLiteral("http://127.0.0.1:27919/"));
 }
 
 void TestCore::testSanitizeLogLine()

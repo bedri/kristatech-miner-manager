@@ -893,7 +893,7 @@ void TestUi::testWorkerDialogCustomRpcAndRemoteSshVisibilityAndValidation()
         else if (ph == KTr(QStringLiteral("dlg.rpc_pass"))) editRpcPass = le;
         else if (ph == QStringLiteral("user@server-ip")) editSshTarget = le;
         else if (ph.contains(QStringLiteral("/usr/local/bin/cpuminer"))) editRemoteBin = le;
-        else if (le->text() == QStringLiteral("http://127.0.0.1:27998/")) editRpcUrl = le;
+        else if (le->text() == QStringLiteral("http://127.0.0.1:27979/")) editRpcUrl = le;
         else if (le->text() == ProcessScanner::defaultCpuMinerPath()) editBinary = le;
         else if (le->text() == ConfigStore::defaultKristaTechConfPath()) editConf = le;
     }
@@ -1356,7 +1356,7 @@ void TestUi::testSecurityWarningsAndImportGuard()
     QLineEdit* editRpcUrl = nullptr;
     for (QLineEdit* le : dlg.findChildren<QLineEdit*>()) {
         if (le->placeholderText().contains(QStringLiteral("worker_gpu_0"))) editName = le;
-        else if (le->text() == QStringLiteral("http://127.0.0.1:27998/")) editRpcUrl = le;
+        else if (le->text() == QStringLiteral("http://127.0.0.1:27979/")) editRpcUrl = le;
     }
     QVERIFY(editName != nullptr);
     QVERIFY(editRpcUrl != nullptr);
@@ -1398,7 +1398,7 @@ void TestUi::testSecurityWarningsAndImportGuard()
     QApplication::processEvents();
     QVERIFY(!warnFrame->isVisibleTo(&dlg));
 
-    editRpcUrl->setText(QStringLiteral("http://127.0.0.1:27998/"));
+    editRpcUrl->setText(QStringLiteral("http://127.0.0.1:27979/"));
     QApplication::processEvents();
     QVERIFY(!warnFrame->isVisibleTo(&dlg));
 }
