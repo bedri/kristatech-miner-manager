@@ -150,7 +150,7 @@ struct AdamMiningEconomics {
     int zeroCoinExtraBits{0};
     int zeroCoinBits{0};
     qint64 zeroCoinMultiplier{1};
-    int zeroCoinPoolCap{240};
+    int zeroCoinPoolCap{150};
     int zeroCoinChallengeWindow{20};
     int zeroCoinLeaseBlocks{240};
 

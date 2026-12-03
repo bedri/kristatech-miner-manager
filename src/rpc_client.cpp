@@ -426,7 +426,7 @@ void RpcClient::fetchMiningEconomicsIfNeeded(const WorkerProfile& profile,
                       next.zeroCoinExtraBits = zo.value(QStringLiteral("extra_bits")).toInt(0);
                       next.zeroCoinBits = zo.value(QStringLiteral("bits")).toInt(0);
                       next.zeroCoinMultiplier = static_cast<qint64>(zo.value(QStringLiteral("multiplier")).toDouble(1));
-                      next.zeroCoinPoolCap = zo.value(QStringLiteral("pool_cap")).toInt(240);
+                      next.zeroCoinPoolCap = zo.value(QStringLiteral("pool_cap")).toInt(150);
                       next.zeroCoinChallengeWindow = zo.value(QStringLiteral("challenge_window")).toInt(20);
                       next.zeroCoinLeaseBlocks = zo.value(QStringLiteral("lease_blocks")).toInt(240);
                   }

@@ -1,6 +1,6 @@
 # KristaTech Miner Manager
 
-Standalone C++17 / Qt6 desktop fleet manager for external `cpuminer` (CPU) and `ccminer` (CUDA GPU) workers on the KristaTech (`KRISTA` `v2.3.0.0`, Protocol `71008`) ADAM consensus network.
+Standalone C++17 / Qt6 desktop fleet manager for external `cpuminer` (CPU) and `ccminer` (CUDA GPU) workers on the KristaTech (`KRISTA` `v2.3.1.0`, Protocol `71009`) ADAM consensus network.
 
 ## Features
 
@@ -10,9 +10,9 @@ Standalone C++17 / Qt6 desktop fleet manager for external `cpuminer` (CPU) and `
   - **Podman Containers** (`krista-cold-*` auto-discovery with automatic wallet ownership validation/refresh, async `podman start` for stopped containers, `podman unshare nsenter -t <pid> -n`, and automatic stale `netns` detection & reattach on container restart)
   - **Custom / Remote RPC** (normalized `http://` / `https://` JSON-RPC with strict process adoption isolation)
   - **Remote SSH Host** (key-based SSH with `BatchMode=yes`, `--` argument separator, `nohup`/`setsid` + `~/.kristatech-mm/<id>.{pid,log,json}`, buffered `tail -F`, and periodic health/restart monitoring)
-- **KRISTA `v2.3.0.0` (KTIP-0015 & KTIP-0016) Protocol Alignment:**
+- **KRISTA `v2.3.1.0` (KTIP-0015 & KTIP-0016) Protocol Alignment:**
   - Queries `getmininginfo`, `getadamminers`, `getadammininginfo`, `getwalletinfo` (including KTIP-0015 `accrued_rewards` from `rewarddb`), and `getblockchaininfo` asynchronously
-  - Supports consolidated `Consensus::UpgradeIndex` (`ModelD`, `ADAM Quorum Enforcement`, `Treasury Governance`, plus backward compatibility with legacy upgrades) and KTIP-0016 3-tier role separation (`10`-seat ADAM committee = `6` 250-KRISTA `coin_lock` + `4` 0-KRISTA Free Entry `zerocoin_pow`; Masternodes strictly LLMQ 40% / Passive 10% / PoBLS Coordinator 3%; deprecated `10 KRISTA` `pow_lock` omitted when `0`)
+  - Supports consolidated `Consensus::UpgradeIndex` (`ModelD`, `ADAM Quorum Enforcement`, `Treasury Governance`, plus backward compatibility with legacy upgrades) and KTIP-0016 v2.3.1 3-tier role separation (`10`-seat ADAM committee = `5` 250-KRISTA `coin_lock` + `5` 0-KRISTA Free Entry `zerocoin_pow` with `150`-entry pool cap; Model D net split `45/35/20` with `M < 25` early-MN LLMQ ramp-in `M/25` into ADAM at `0%` extra inflation; Masternodes up to 35% LLMQ / 10% Passive / 3% PoBLS Coordinator)
   - Surfaces live `getadammininginfo` adaptive Free Entry PoW bit target/window/lease and per-track reward estimates, plus aggregated KTIP-0015 accrued KRISTA balance on the dashboard KPI cards
   - Detects encrypted **Locked Wallets** (`unlocked_until == 0` and log warnings) across target nodes so ADAM puzzle signing or seat registrations are never silently skipped
   - Tracks **Early Seat Renewal Windows** (`<= 240` blocks for 250-KRISTA `coin_lock`, `<= 24` blocks for 0-KRISTA `zerocoin_pow`; short Testnet/Regtest thresholds) and provides confirmed one-click `registerminer` renewal from the Inspector banner

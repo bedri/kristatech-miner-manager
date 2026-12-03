@@ -138,8 +138,8 @@ void I18n::initTable()
         "%1 seat active in ADAM pool (no lease expiration).",
         "%1 koltuğu ADAM havuzunda aktif (süre sonu yok).");
     add("pool.mn_tip",
-        "Masternode role (KTIP-0016): LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS) — excluded from 10-seat ADAM miner committee.",
-        "Masternode rolü (KTIP-0016): LLMQ (%40) + Pasif MN (%10) + PoBLS Koordinatörü (%3 PoS) — 10 koltukluk ADAM madenci komitesinin dışındadır.");
+        "Masternode role (KTIP-0016): LLMQ (up to 35%, M/25 ramp) + Passive MN (10%) + PoBLS Coordinator (3% PoS) — excluded from 10-seat ADAM miner committee.",
+        "Masternode rolü (KTIP-0016): LLMQ (%35'e kadar, M/25 kademeli) + Pasif MN (%10) + PoBLS Koordinatörü (%3 PoS) — 10 koltukluk ADAM madenci komitesinin dışındadır.");
     add("pool.active_tip",
         "%1 seat active (%2 blocks / ~%3 min remaining; early renewal opens at <= %4 blocks).",
         "%1 koltuğu aktif (%2 blok / ~%3 dk kaldı; erken yenileme <= %4 blokta açılır).");
@@ -219,8 +219,8 @@ void I18n::initTable()
         "Note: This %1 seat expires in %2 block(s) — early renewal window is open.",
         "Not: Bu %1 koltuğunun süresi %2 blok içinde doluyor — erken yenileme penceresi açık.");
     add("dlg.mn_role_warn",
-        "Note: Under KTIP-0016 (v2.3.0.0), Masternodes (4,200 KRISTA) handle LLMQ/Coordinator roles and do not occupy ADAM miner committee seats. Choose a Coin-Lock (250 KRISTA) or Free Entry (0 KRISTA) address for external mining.",
-        "Not: KTIP-0016 (v2.3.0.0) ile Masternode'lar (4.200 KRISTA) yalnızca LLMQ/Koordinatör rollerini üstlenir ve ADAM madenci koltuğu almaz. Harici madencilik için Coin-Lock (250 KRISTA) veya Ücretsiz Giriş (0 KRISTA) adresi seçin.");
+        "Note: Under KTIP-0016 (v2.3.1.0), Masternodes (4,200 KRISTA) handle LLMQ/Coordinator roles and do not occupy ADAM miner committee seats. Choose a Coin-Lock (250 KRISTA) or Free Entry (0 KRISTA) address for external mining.",
+        "Not: KTIP-0016 (v2.3.1.0) ile Masternode'lar (4.200 KRISTA) yalnızca LLMQ/Koordinatör rollerini üstlenir ve ADAM madenci koltuğu almaz. Harici madencilik için Coin-Lock (250 KRISTA) veya Ücretsiz Giriş (0 KRISTA) adresi seçin.");
     add("dlg.insecure_http_warn",
         "Warning: Unencrypted http:// to a non-loopback Custom RPC host transmits RPC credentials in plaintext. Prefer https:// or an SSH tunnel.",
         "Uyarı: Yerel olmayan (non-loopback) Özel RPC sunucusuna şifresiz http:// kullanmak RPC parolasını düz metin gönderir. https:// veya SSH tüneli önerilir.");
@@ -273,11 +273,11 @@ void I18n::initTable()
         "%1 üzerinde dahili CPU madenciliği açıldı (setgenerate true).");
     add("confirm.renew_title", "Renew ADAM Validator Seat", "ADAM Doğrulayıcı Koltuğunu Yenile");
     add("confirm.renew_msg_lock",
-        "Renew 250-KRISTA Coin-Lock seat for %1 on %2?\n\nThis runs registerminer lock on the target node (250 KRISTA CLTV lock, 100+ conf inputs, ~2,880 blocks / ~24h, 6 dedicated ADAM seats).",
-        "%2 üzerinde %1 için 250 KRISTA Coin-Lock koltuğu yenilensin mi?\n\nBu işlem hedef düğümde registerminer lock çalıştırır (250 KRISTA CLTV kilidi, 100+ onaylı girdi, ~2.880 blok / ~24 saat, 6 özel ADAM koltuğu).");
+        "Renew 250-KRISTA Coin-Lock seat for %1 on %2?\n\nThis runs registerminer lock on the target node (250 KRISTA CLTV lock, 100+ conf inputs, ~2,880 blocks / ~24h, 5 dedicated ADAM seats).",
+        "%2 üzerinde %1 için 250 KRISTA Coin-Lock koltuğu yenilensin mi?\n\nBu işlem hedef düğümde registerminer lock çalıştırır (250 KRISTA CLTV kilidi, 100+ onaylı girdi, ~2.880 blok / ~24 saat, 5 özel ADAM koltuğu).");
     add("confirm.renew_msg_pow",
-        "Renew %1 seat for %2 on %3?\n\nThis runs registerminer pow on the target node (0 KRISTA Free Entry adaptive HashX11KVS PoW, 240-block lease, 4 permanent ADAM seats).",
-        "%3 üzerinde %2 için %1 koltuğu yenilensin mi?\n\nBu işlem hedef düğümde registerminer pow çalıştırır (0 KRISTA Ücretsiz Giriş uyarlanabilir HashX11KVS PoW, 240 blok kiralama, 4 kalıcı ADAM koltuğu).");
+        "Renew %1 seat for %2 on %3?\n\nThis runs registerminer pow on the target node (0 KRISTA Free Entry adaptive HashX11KVS PoW, 240-block lease, 5 permanent ADAM seats).",
+        "%3 üzerinde %2 için %1 koltuğu yenilensin mi?\n\nBu işlem hedef düğümde registerminer pow çalıştırır (0 KRISTA Ücretsiz Giriş uyarlanabilir HashX11KVS PoW, 240 blok kiralama, 5 kalıcı ADAM koltuğu).");
     add("msg.renew_ok", "Seat renewal submitted!\nTxID: %1", "Koltuk yenileme gönderildi!\nTxID: %1");
     add("msg.renew_fail", "Seat renewal failed: %1", "Koltuk yenileme başarısız: %1");
 }

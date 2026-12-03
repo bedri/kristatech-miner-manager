@@ -2028,7 +2028,7 @@ void TestCore::testKristaV230Ktip0016RpcAndEconomics()
                 } else if (method == QStringLiteral("getadammininginfo")) {
                     QJsonObject zeroAp;
                     zeroAp.insert(QStringLiteral("active_pool"), 9);
-                    zeroAp.insert(QStringLiteral("pool_cap"), 240);
+                    zeroAp.insert(QStringLiteral("pool_cap"), 150);
                     zeroAp.insert(QStringLiteral("base_bits"), 15);
                     zeroAp.insert(QStringLiteral("extra_bits"), 0);
                     zeroAp.insert(QStringLiteral("bits"), 15);
@@ -2043,19 +2043,19 @@ void TestCore::testKristaV230Ktip0016RpcAndEconomics()
                     QJsonObject tMn;
                     tMn.insert(QStringLiteral("active_pool"), 3);
                     tMn.insert(QStringLiteral("seats"), 0);
-                    tMn.insert(QStringLiteral("role"), QStringLiteral("LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS)"));
+                    tMn.insert(QStringLiteral("role"), QStringLiteral("LLMQ (up to 35%, M/25 ramp) + Passive MN (10%) + PoBLS Coordinator (3% PoS)"));
 
                     QJsonObject tCl;
                     tCl.insert(QStringLiteral("active_pool"), 6);
-                    tCl.insert(QStringLiteral("seats"), 6);
+                    tCl.insert(QStringLiteral("seats"), 5);
                     tCl.insert(QStringLiteral("est_selection_pct"), 100.0);
                     tCl.insert(QStringLiteral("est_daily_hits"), 2880.0);
                     tCl.insert(QStringLiteral("est_daily_krista"), 1365.984);
 
                     QJsonObject tZero;
                     tZero.insert(QStringLiteral("active_pool"), 9);
-                    tZero.insert(QStringLiteral("seats"), 4);
-                    tZero.insert(QStringLiteral("pool_cap"), 240);
+                    tZero.insert(QStringLiteral("seats"), 5);
+                    tZero.insert(QStringLiteral("pool_cap"), 150);
                     tZero.insert(QStringLiteral("est_selection_pct"), 44.44);
                     tZero.insert(QStringLiteral("est_daily_hits"), 1280.0);
                     tZero.insert(QStringLiteral("est_daily_krista"), 607.104);
@@ -2092,7 +2092,7 @@ void TestCore::testKristaV230Ktip0016RpcAndEconomics()
     RpcClient rpc;
     WorkerProfile p;
     p.id = QStringLiteral("v230_rpc");
-    p.name = QStringLiteral("KRISTA v2.3.0.0 RPC");
+    p.name = QStringLiteral("KRISTA v2.3.1.0 RPC");
     p.targetType = TargetType::CustomRpc;
     p.rpcUrl = QStringLiteral("127.0.0.1:%1").arg(port);
     p.rpcUser = QStringLiteral("u");
@@ -2127,16 +2127,16 @@ void TestCore::testKristaV230Ktip0016RpcAndEconomics()
     QVERIFY(econ.modelDActive);
     QVERIFY(econ.adaptivePowActive);
     QCOMPARE(econ.zeroCoinBits, 15);
-    QCOMPARE(econ.zeroCoinPoolCap, 240);
+    QCOMPARE(econ.zeroCoinPoolCap, 150);
     QCOMPARE(econ.zeroCoinChallengeWindow, 20);
     QCOMPARE(econ.zeroCoinLeaseBlocks, 240);
     QCOMPARE(econ.masternode.activePool, 3);
     QCOMPARE(econ.masternode.seats, 0);
-    QVERIFY(econ.masternode.role.contains(QStringLiteral("40%")));
+    QVERIFY(econ.masternode.role.contains(QStringLiteral("35%")));
     QCOMPARE(econ.coinLock.activePool, 6);
-    QCOMPARE(econ.coinLock.seats, 6);
+    QCOMPARE(econ.coinLock.seats, 5);
     QCOMPARE(econ.zeroCoinPow.activePool, 9);
-    QCOMPARE(econ.zeroCoinPow.seats, 4);
+    QCOMPARE(econ.zeroCoinPow.seats, 5);
     QVERIFY(qAbs(econ.validatorSharePerSeat - 0.4743) < 0.0001);
 }
 

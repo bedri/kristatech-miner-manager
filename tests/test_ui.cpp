@@ -1290,20 +1290,20 @@ void TestUi::testFairnessWalletLockAndSeatExpiryUi()
     econ.adaptivePowActive = true;
     econ.zeroCoinBits = 15;
     econ.zeroCoinMultiplier = 1;
-    econ.zeroCoinPoolCap = 240;
+    econ.zeroCoinPoolCap = 150;
     econ.zeroCoinChallengeWindow = 20;
     econ.zeroCoinLeaseBlocks = 240;
     econ.coinLock.activePool = 6;
-    econ.coinLock.seats = 6;
+    econ.coinLock.seats = 5;
     econ.coinLock.estSelectionPct = 100.0;
     econ.coinLock.estDailyKrista = 1365.984;
     econ.zeroCoinPow.activePool = 9;
-    econ.zeroCoinPow.seats = 4;
-    econ.zeroCoinPow.poolCap = 240;
+    econ.zeroCoinPow.seats = 5;
+    econ.zeroCoinPow.poolCap = 150;
     econ.zeroCoinPow.estSelectionPct = 44.44;
     econ.zeroCoinPow.estDailyKrista = 607.104;
     econ.masternode.activePool = 3;
-    econ.masternode.role = QStringLiteral("LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS)");
+    econ.masternode.role = QStringLiteral("LLMQ (up to 35%, M/25 ramp) + Passive MN (10%) + PoBLS Coordinator (3% PoS)");
     rpc.setMiningEconomics(econ);
     QApplication::processEvents();
 
@@ -1311,7 +1311,7 @@ void TestUi::testFairnessWalletLockAndSeatExpiryUi()
     QLabel* solSub = kpiCards[3]->findChild<QLabel*>(QStringLiteral("kpiSub"));
     QVERIFY(solSub != nullptr);
     QCOMPARE(solSub->text(), QStringLiteral("Accrued: 27.83 KRISTA"));
-    QVERIFY(poolSub->toolTip().contains(QStringLiteral("KTIP-0016: 10 seats (6 CL + 4 Free)")));
+    QVERIFY(poolSub->toolTip().contains(QStringLiteral("KTIP-0016: 10 seats (5 CL + 5 Free)")));
     QVERIFY(poolSub->toolTip().contains(QStringLiteral("15-bit PoW")));
 
     I18n::instance().setLanguage(I18n::Language::TR);

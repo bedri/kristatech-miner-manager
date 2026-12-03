@@ -1275,7 +1275,7 @@ void MainWindow::updateKpis()
             poolTipLines << QStringLiteral("• Masternodes (4,200 KRISTA): %1 active • %2")
                 .arg(econ.masternode.activePool)
                 .arg(econ.masternode.role.isEmpty()
-                         ? QStringLiteral("LLMQ (40%) + Passive MN (10%) + PoBLS Coordinator (3% PoS)")
+                         ? QStringLiteral("LLMQ (up to 35%, M/25 ramp) + Passive MN (10%) + PoBLS Coordinator (3% PoS)")
                          : econ.masternode.role);
         }
     }
