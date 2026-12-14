@@ -219,8 +219,8 @@ void I18n::initTable()
         "Note: This %1 seat expires in %2 block(s) — early renewal window is open.",
         "Not: Bu %1 koltuğunun süresi %2 blok içinde doluyor — erken yenileme penceresi açık.");
     add("dlg.mn_role_warn",
-        "Note: Under KTIP-0016 (v2.3.1.0), Masternodes (4,200 KRISTA) handle LLMQ/Coordinator roles and do not occupy ADAM miner committee seats. Choose a Coin-Lock (250 KRISTA) or Free Entry (0 KRISTA) address for external mining.",
-        "Not: KTIP-0016 (v2.3.1.0) ile Masternode'lar (4.200 KRISTA) yalnızca LLMQ/Koordinatör rollerini üstlenir ve ADAM madenci koltuğu almaz. Harici madencilik için Coin-Lock (250 KRISTA) veya Ücretsiz Giriş (0 KRISTA) adresi seçin.");
+        "Note: Under KTIP-0016 (Core v2.6.0.0), Masternodes (4,200 KRISTA) handle LLMQ/Coordinator roles and do not occupy ADAM miner committee seats. Choose a Coin-Lock (250 KRISTA) or Free Entry (0 KRISTA) address for external mining.",
+        "Not: KTIP-0016 (Core v2.6.0.0) ile Masternode'lar (4.200 KRISTA) yalnızca LLMQ/Koordinatör rollerini üstlenir ve ADAM madenci koltuğu almaz. Harici madencilik için Coin-Lock (250 KRISTA) veya Ücretsiz Giriş (0 KRISTA) adresi seçin.");
     add("dlg.insecure_http_warn",
         "Warning: Unencrypted http:// to a non-loopback Custom RPC host transmits RPC credentials in plaintext. Prefer https:// or an SSH tunnel.",
         "Uyarı: Yerel olmayan (non-loopback) Özel RPC sunucusuna şifresiz http:// kullanmak RPC parolasını düz metin gönderir. https:// veya SSH tüneli önerilir.");

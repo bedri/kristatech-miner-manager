@@ -1944,7 +1944,7 @@ void TestCore::testKristaV230Ktip0016RpcAndEconomics()
     QVERIFY(!logRt.warningDeferred);
     QVERIFY(!logRt.warningWalletLocked);
 
-    // 2. Mock KRISTA v2.3.0.0 (Protocol 71008, KTIP-0015 + KTIP-0016) HTTP JSON-RPC node
+    // 2. Mock KRISTA v2.6.0.0 (Protocol 71012, KTIP-0015 + KTIP-0016) HTTP JSON-RPC node
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost, 0));
     const quint16 port = server.serverPort();
@@ -2092,7 +2092,7 @@ void TestCore::testKristaV230Ktip0016RpcAndEconomics()
     RpcClient rpc;
     WorkerProfile p;
     p.id = QStringLiteral("v230_rpc");
-    p.name = QStringLiteral("KRISTA v2.3.1.0 RPC");
+    p.name = QStringLiteral("KRISTA v2.6.0.0 RPC");
     p.targetType = TargetType::CustomRpc;
     p.rpcUrl = QStringLiteral("127.0.0.1:%1").arg(port);
     p.rpcUser = QStringLiteral("u");
